@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CurrencyWeather.Cli/CurrencyWeather.Cli.csproj" />
+    <Project Path="src/CurrencyWeather.Core/CurrencyWeather.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CurrencyWeather.Tests/CurrencyWeather.Tests.csproj" />
+  </Folder>
+</Solution>
