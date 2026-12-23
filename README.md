@@ -47,7 +47,7 @@ Two rules the code follows throughout: it never blocks on a task with `.Result` 
 ## Design
 
 ```text
-CurrencyWeather.Cli      menu, prompts, Ctrl+C, output
+CurrencyWeather.Cli      App: menu, prompts, cancellation (Program.cs only wires it up)
         │
 CurrencyWeather.Core     CurrencyClient, WeatherClient
         │                  └── HttpJson: every HTTP failure → ApiException
@@ -60,20 +60,21 @@ CurrencyWeather.Core     CurrencyClient, WeatherClient
 | One shared `HttpClient` | Creating a new client per request can exhaust sockets. The shared one also carries the 10-second timeout. |
 | One USD rate table for every pair | `from → to = rate(to) / rate(from)`. An unknown code is simply missing from the table, which gives a clear error. |
 | Validate before calling the API | A mistyped currency code or blank city costs no request. |
-| Invariant culture for coordinates | On a machine set to use comma decimals, `6.69` would otherwise become `6,69` in the URL. |
+| Invariant culture for coordinates and output | On a machine set to use comma decimals, `6.69` would otherwise become `6,69` in the URL, and results would print differently from machine to machine. |
 | Per-city error handling in "Compare cities" | One unknown city shows its own message while the others still show results. |
+| `App` takes its input and output as parameters | The whole menu can be tested with scripted sessions. Ctrl+C calls `App.CancelCurrentRequest()`, which tests can call directly. |
 
 ## Testing
 
-19 xUnit tests run without the internet: a stub `HttpMessageHandler` returns whatever each test needs.
+38 xUnit tests run without the internet. A stub `HttpMessageHandler` replaces the network, and console sessions are scripted through `App`, which takes its input and output as parameters. See [TESTING.md](TESTING.md) for what is and isn't tested, and the refactoring that made the console testable.
 
-| Area | Tests | What they cover |
-|---|---|---|
-| Currency | 8 | Conversion both ways, code normalisation, unknown and badly formatted codes, negative amounts, API error responses |
-| Network failures | 5 | No connection, server error, unreadable JSON, timeout, and user cancellation (which must not become an error) |
-| Weather | 6 | City lookup then forecast, dot decimals on a comma-decimal machine, escaped city names, unknown and blank cities |
-
-The console layer is checked by hand. All of its logic sits in Core, which is fully tested.
+| Area | Tests |
+|---|---|
+| Currency conversion | 8 |
+| Edge cases | 6 |
+| Network failures | 5 |
+| Weather lookup | 6 |
+| Console app (scripted sessions) | 13 |
 
 ## APIs and attribution
 
@@ -93,5 +94,6 @@ The console layer is checked by hand. All of its logic sits in Core, which is fu
 - There is no caching or automatic retry, so every request goes to the network.
 - Ambiguous city names cannot be narrowed by country.
 - Ctrl+C cancels only a request in progress. At a prompt, it closes the app.
+- The tests never call the live APIs, so a provider changing its JSON would only show up when running the app.
 - The tool depends on two free services and their rate limits being available.
 - English only, console only.
